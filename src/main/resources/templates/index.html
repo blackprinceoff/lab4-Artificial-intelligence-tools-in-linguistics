@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text to Speech</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            background: #f5f5f7;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ===== Main Card ===== */
+        .card {
+            background: #ffffff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+            padding: 40px;
+        }
+
+        /* ===== Header ===== */
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1d1d1f;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: #86868b;
+            font-weight: 400;
+        }
+
+        /* ===== Input Group ===== */
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #86868b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 130px;
+            border: 1px solid #d2d2d7;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 15px;
+            font-family: inherit;
+            color: #1d1d1f;
+            background: #ffffff;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            line-height: 1.5;
+        }
+
+        textarea:focus {
+            border-color: #0071e3;
+            box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12);
+        }
+
+        textarea::placeholder {
+            color: #aeaeb2;
+        }
+
+        .char-count {
+            text-align: right;
+            font-size: 11px;
+            color: #aeaeb2;
+            margin-top: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ===== Controls ===== */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #86868b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 10px;
+        }
+
+        /* Select */
+        .select-wrapper {
+            position: relative;
+        }
+
+        .select-wrapper select {
+            width: 100%;
+            padding: 12px 36px 12px 14px;
+            border: 1px solid #d2d2d7;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            color: #1d1d1f;
+            background: #ffffff;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .select-wrapper select:focus {
+            border-color: #0071e3;
+            box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12);
+        }
+
+        .select-wrapper::after {
+            content: '';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 6px solid #86868b;
+            pointer-events: none;
+        }
+
+        /* Slider */
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .speed-badge {
+            background: #f5f5f7;
+            color: #1d1d1f;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: #e5e5ea;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 0.5px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            transition: box-shadow 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 11px;
+            color: #aeaeb2;
+        }
+
+        /* ===== Buttons ===== */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #0071e3;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #0077ed;
+        }
+
+        .btn-primary:active {
+            background: #006edb;
+        }
+
+        .btn-primary:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f5f5f7;
+            color: #1d1d1f;
+        }
+
+        .btn-secondary:hover {
+            background: #e8e8ed;
+        }
+
+        .btn-icon {
+            font-size: 15px;
+        }
+
+        /* ===== Audio Section ===== */
+        .audio-section {
+            margin-top: 28px;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .audio-info {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .audio-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1d1d1f;
+            margin-bottom: 4px;
+        }
+
+        .audio-subtitle {
+            font-size: 12px;
+            color: #86868b;
+        }
+
+        audio {
+            width: 100%;
+            height: 40px;
+            border-radius: 8px;
+        }
+
+        /* ===== Status ===== */
+        .status {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #86868b;
+            min-height: 18px;
+        }
+
+        .status.error { color: #ff3b30; }
+        .status.success { color: #34c759; }
+
+        /* ===== Spinner ===== */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid #ffffff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ===== Footer ===== */
+        .footer {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 12px;
+            color: #aeaeb2;
+        }
+
+        .footer a {
+            color: #0071e3;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 480px) {
+            .card {
+                padding: 28px;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <h1>Text to Speech</h1>
+        <p>Convert any text into natural-sounding speech</p>
+    </div>
+
+    <div class="input-group">
+        <label class="input-label" for="textInput">Text</label>
+        <textarea id="textInput"
+                  placeholder="Type or paste the text you want to hear..."
+                  maxlength="2000">Hello, this is a test of text to speech generation.</textarea>
+        <div class="char-count"><span id="charCount">0</span> / 2,000</div>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Language</label>
+            <div class="select-wrapper">
+                <select id="language">
+                    <option value="en-us">English (US)</option>
+                    <option value="en-gb">English (UK)</option>
+                    <option value="en-au">English (AU)</option>
+                    <option value="de-de">Deutsch</option>
+                    <option value="fr-fr">Français</option>
+                    <option value="es-es">Español</option>
+                    <option value="it-it">Italiano</option>
+                    <option value="pt-br">Português (BR)</option>
+                    <option value="pl-pl">Polski</option>
+                    <option value="ja-jp">日本語</option>
+                    <option value="zh-cn">中文</option>
+                    <option value="ko-kr">한국어</option>
+                </select>
+            </div>
+        </div>
+        <div class="control-group">
+            <div class="slider-header">
+                <label>Speed</label>
+                <span class="speed-badge" id="speedBadge">0</span>
+            </div>
+            <input type="range" id="speed" min="-10" max="10" value="0" step="1">
+            <div class="slider-labels">
+                <span>Slow</span>
+                <span>Fast</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn btn-primary" id="btnSpeak" onclick="synthesize()">
+            <span class="btn-icon">▶</span> Speak
+        </button>
+        <button class="btn btn-secondary" onclick="downloadAudio()">
+            <span class="btn-icon">↓</span> Download
+        </button>
+    </div>
+
+    <div class="audio-section" id="audioSection">
+        <div class="audio-info">
+            <div class="audio-title" id="audioTitle">Generated Speech</div>
+            <div class="audio-subtitle" id="audioSubtitle">English (US) · Normal speed</div>
+        </div>
+        <audio id="audioPlayer" controls></audio>
+    </div>
+
+    <div class="status" id="status"></div>
+</div>
+
+<div class="footer">
+    Powered by <a href="https://www.voicerss.org/" target="_blank">VoiceRSS API</a>
+</div>
+
+<script>
+    const textInput = document.getElementById('textInput');
+    const charCount = document.getElementById('charCount');
+    const speedSlider = document.getElementById('speed');
+    const speedBadge = document.getElementById('speedBadge');
+    const audioSection = document.getElementById('audioSection');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const audioTitle = document.getElementById('audioTitle');
+    const audioSubtitle = document.getElementById('audioSubtitle');
+    const statusEl = document.getElementById('status');
+    const btnSpeak = document.getElementById('btnSpeak');
+    const languageSelect = document.getElementById('language');
+
+    let lastAudioUrl = null;
+
+    // Character counter
+    textInput.addEventListener('input', () => {
+        charCount.textContent = textInput.value.length.toLocaleString();
+    });
+    charCount.textContent = textInput.value.length.toLocaleString();
+
+    // Speed slider
+    speedSlider.addEventListener('input', () => {
+        speedBadge.textContent = speedSlider.value > 0
+            ? '+' + speedSlider.value
+            : speedSlider.value;
+    });
+
+    // Language display name helper
+    function getLanguageName(code) {
+        const names = {
+            'en-us': 'English (US)', 'en-gb': 'English (UK)', 'en-au': 'English (AU)',
+            'de-de': 'Deutsch', 'fr-fr': 'Français', 'es-es': 'Español',
+            'it-it': 'Italiano', 'pt-br': 'Português', 'pl-pl': 'Polski',
+            'ja-jp': '日本語', 'zh-cn': '中文', 'ko-kr': '한국어'
+        };
+        return names[code] || code;
+    }
+
+    function getSpeedLabel(val) {
+        if (val < -5) return 'Very slow';
+        if (val < 0) return 'Slow';
+        if (val == 0) return 'Normal speed';
+        if (val <= 5) return 'Fast';
+        return 'Very fast';
+    }
+
+    // ===== Main function =====
+    async function synthesize() {
+        const text = textInput.value.trim();
+        if (!text) {
+            showStatus('Please enter some text.', 'error');
+            return;
+        }
+
+        btnSpeak.disabled = true;
+        btnSpeak.innerHTML = '<span class="spinner"></span> Generating...';
+        showStatus('Connecting to VoiceRSS API...', '');
+
+        try {
+            const formData = new URLSearchParams();
+            formData.append('text', text);
+            formData.append('language', languageSelect.value);
+            formData.append('speed', speedSlider.value);
+
+            const response = await fetch('/api/synthesize', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || 'Server error: ' + response.status);
+            }
+
+            const audioBlob = await response.blob();
+
+            if (lastAudioUrl) {
+                URL.revokeObjectURL(lastAudioUrl);
+            }
+
+            lastAudioUrl = URL.createObjectURL(audioBlob);
+            audioPlayer.src = lastAudioUrl;
+            audioSection.style.display = 'block';
+
+            const lang = getLanguageName(languageSelect.value);
+            const speedText = getSpeedLabel(parseInt(speedSlider.value));
+            audioTitle.textContent = 'Generated Speech';
+            audioSubtitle.textContent = lang + ' · ' + speedText;
+
+            audioPlayer.play();
+            showStatus('Speech generated successfully.', 'success');
+
+        } catch (error) {
+            console.error(error);
+            showStatus(error.message, 'error');
+        } finally {
+            btnSpeak.disabled = false;
+            btnSpeak.innerHTML = '<span class="btn-icon">▶</span> Speak';
+        }
+    }
+
+    // Download MP3
+    function downloadAudio() {
+        if (!lastAudioUrl) {
+            showStatus('Generate speech first.', 'error');
+            return;
+        }
+        const a = document.createElement('a');
+        a.href = lastAudioUrl;
+        a.download = 'speech.mp3';
+        a.click();
+        showStatus('Downloading...', 'success');
+    }
+
+    function showStatus(message, type) {
+        statusEl.textContent = message;
+        statusEl.className = 'status ' + (type || '');
+    }
+
+    // Ctrl + Enter to speak
+    textInput.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key === 'Enter') {
+            synthesize();
+        }
+    });
+</script>
+
+</body>
+</html>
